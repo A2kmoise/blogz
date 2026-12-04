@@ -103,6 +103,26 @@ public class ValidationUtil {
     }
 
     /**
+     * Validate token or 6-digit OTP format and length
+     */
+    public static boolean isValidTokenOrOtp(String tokenOrOtp) {
+        if (tokenOrOtp == null || tokenOrOtp.isEmpty()) {
+            return false;
+        }
+
+        // Accepts 6-digit OTP or secure base64 URL-safe token (32 to 256 chars)
+        if (tokenOrOtp.matches("^\\d{6}$")) {
+            return true;
+        }
+
+        if (tokenOrOtp.length() >= 32 && tokenOrOtp.length() <= 256) {
+            return TOKEN_PATTERN.matcher(tokenOrOtp).matches();
+        }
+
+        return false;
+    }
+
+    /**
      * Validate token format and length
      */
     public static boolean isValidToken(String token) {
