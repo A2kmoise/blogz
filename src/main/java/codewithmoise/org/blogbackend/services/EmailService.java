@@ -62,15 +62,15 @@ public class EmailService {
     }
 
     /**
-     * Send password reset email
+     * Send password reset email with 6-digit OTP code
      */
-    public void sendPasswordResetEmail(String to, String resetLink, String userName) {
+    public void sendPasswordResetEmail(String to, String otp, String userName) {
         Map<String, Object> variables = Map.of(
                 "userName", userName,
-                "resetLink", resetLink,
-                "expirationTime", "24 hours"
+                "otp", otp,
+                "expirationTime", "10 minutes"
         );
-        sendEmail(to, "Reset Your Password", "emails/password-reset", variables);
+        sendEmail(to, "Your Password Reset Code", "emails/password-reset", variables);
     }
 
     /**
