@@ -43,6 +43,11 @@ public class User {
 
     private LocalDateTime lastPasswordResetRequestTime;
 
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int passwordResetFailedAttempts = 0;
+
+    private LocalDateTime passwordResetLockedUntil;
+
     @Column(name = "role")
     @Enumerated(EnumType.STRING)
     private UserRoles role;

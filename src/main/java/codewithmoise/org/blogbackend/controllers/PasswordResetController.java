@@ -24,13 +24,12 @@ public class PasswordResetController {
     private final PasswordResetService passwordResetService;
 
     /**
-     * Request password reset
+     * Request password reset code
      * POST /api/auth/password-reset/request
      */
     @PostMapping("/request")
     public ResponseEntity<Map<String, Object>> requestPasswordReset(@RequestBody ForgotPasswordRequest request) {
         try {
-            // Input validation
             if (request == null) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Request body is required", false, null));
@@ -43,22 +42,18 @@ public class PasswordResetController {
                         .body(createResponse("Email is required", false, null));
             }
 
-            // Sanitize email
             email = ValidationUtil.sanitizeEmail(email);
 
-            // Validate email format
             if (!ValidationUtil.isValidEmail(email)) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Please provide a valid email address", false, null));
             }
 
-            // Validate email length
             if (!ValidationUtil.isEmailLengthValid(email)) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Email address is too long", false, null));
             }
 
-            // Check for SQL injection patterns
             if (ValidationUtil.containsSQLInjectionPatterns(email)) {
                 log.warn("Potential SQL injection attempted on password reset endpoint with email: {}", email);
                 return ResponseEntity.badRequest()
@@ -67,8 +62,9 @@ public class PasswordResetController {
 
             passwordResetService.requestPasswordReset(email);
 
+            // Blind confirmation response to avoid email enumeration
             Map<String, Object> response = createResponse(
-                    "If an account exists with this email, a password reset link has been sent.",
+                    "We sent the code to " + email,
                     true,
                     null
             );
@@ -86,53 +82,54 @@ public class PasswordResetController {
     }
 
     /**
-     * Verify reset token validity
+     * Verify reset token or OTP code validity
      * POST /api/auth/password-reset/verify-token
      */
     @PostMapping("/verify-token")
     public ResponseEntity<Map<String, Object>> verifyResetToken(@RequestBody VerifyResetTokenRequest request) {
         try {
-            // Input validation
             if (request == null) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Request body is required", false, null));
             }
 
             String token = request.getToken();
+            String email = request.getEmail();
 
             if (token == null || token.trim().isEmpty()) {
                 return ResponseEntity.badRequest()
-                        .body(createResponse("Token is required", false, null));
+                        .body(createResponse("Verification code or token is required", false, null));
             }
 
-            // Sanitize token
             token = ValidationUtil.sanitizeInput(token.trim());
 
-            // Validate token format
-            if (!ValidationUtil.isValidToken(token)) {
+            if (!ValidationUtil.isValidTokenOrOtp(token)) {
                 return ResponseEntity.badRequest()
-                        .body(createResponse("Invalid token format", false, null));
+                        .body(createResponse("Invalid code or token format", false, null));
             }
 
-            // Check for injection patterns
             if (ValidationUtil.containsSQLInjectionPatterns(token)) {
                 log.warn("Potential SQL injection attempted on token verification");
                 return ResponseEntity.badRequest()
                         .body(createResponse("Invalid token format", false, null));
             }
 
-            passwordResetService.verifyResetToken(token);
+            String verifiedToken = passwordResetService.verifyResetToken(email, token);
 
-            Map<String, Object> response = createResponse(
-                    "Token is valid",
-                    true,
-                    null
-            );
+            Map<String, Object> data = new HashMap<>();
+            data.put("token", verifiedToken);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Code verified successfully");
+            response.put("success", true);
+            response.put("token", verifiedToken);
+            response.put("data", data);
+
             return ResponseEntity.ok(response);
 
         } catch (PasswordResetException e) {
             log.warn("Token verification failed: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(createResponse(e.getMessage(), false, null));
         } catch (Exception e) {
             log.error("Unexpected error during token verification", e);
@@ -148,7 +145,6 @@ public class PasswordResetController {
     @PostMapping("/reset")
     public ResponseEntity<Map<String, Object>> resetPassword(@RequestBody ResetPasswordRequest request) {
         try {
-            // Input validation
             if (request == null) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Request body is required", false, null));
@@ -158,13 +154,11 @@ public class PasswordResetController {
             String newPassword = request.getNewPassword();
             String confirmPassword = request.getConfirmPassword();
 
-            // Validate token
             if (token == null || token.trim().isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Token is required", false, null));
             }
 
-            // Validate new password
             if (newPassword == null || newPassword.isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("New password is required", false, null));
@@ -175,7 +169,6 @@ public class PasswordResetController {
                         .body(createResponse("Password is too long", false, null));
             }
 
-            // Validate password confirmation
             if (confirmPassword == null || confirmPassword.isEmpty()) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Password confirmation is required", false, null));
@@ -186,30 +179,26 @@ public class PasswordResetController {
                         .body(createResponse("Password confirmation is too long", false, null));
             }
 
-            // Sanitize inputs
             token = ValidationUtil.sanitizeInput(token.trim());
 
-            // Validate token format
-            if (!ValidationUtil.isValidToken(token)) {
+            if (!ValidationUtil.isValidTokenOrOtp(token)) {
                 return ResponseEntity.badRequest()
                         .body(createResponse("Invalid token format", false, null));
             }
 
-            // Check for injection patterns
             if (ValidationUtil.containsSQLInjectionPatterns(token)) {
                 log.warn("Potential SQL injection attempted on password reset");
                 return ResponseEntity.badRequest()
                         .body(createResponse("Invalid token format", false, null));
             }
 
-            // Pre-validate passwords before sending to service
+            // Pre-validate passwords
             ValidationUtil.PasswordValidationResult validationResult = ValidationUtil.validatePassword(newPassword);
             if (!validationResult.isValid()) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(createResponse(validationResult.getErrors(), false, null));
             }
 
-            // Reset password
             passwordResetService.resetPassword(token, newPassword, confirmPassword);
 
             Map<String, Object> response = createResponse(
@@ -230,9 +219,6 @@ public class PasswordResetController {
         }
     }
 
-    /**
-     * Helper method to create response structure
-     */
     private Map<String, Object> createResponse(String message, boolean success, Object data) {
         Map<String, Object> response = new HashMap<>();
         response.put("message", message);
