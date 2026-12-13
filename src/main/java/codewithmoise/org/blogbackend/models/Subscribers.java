@@ -12,7 +12,7 @@ public class Subscribers {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
 
-    @Column(name = "subEmail")
+    @Column(name = "subEmail", unique = true)
     private String email;
 
     public Subscribers(){}
