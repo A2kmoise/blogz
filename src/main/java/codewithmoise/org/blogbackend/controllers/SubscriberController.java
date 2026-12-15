@@ -16,7 +16,7 @@ public class SubscriberController {
     }
     @PostMapping("/")
     public void recordSubscriber(){
-
+     subscriberService.sendNotification();
     }
 
 
