@@ -28,7 +28,7 @@ public class SubscriberService {
                     subscriber.getEmail(),
                     blog.getTitle(),
                     "", // You may want to construct a proper link to the blog post
-                    blog.getAuthor().getFirstName()
+                    blog.getAuthor().toString()
             );
         }
     }
