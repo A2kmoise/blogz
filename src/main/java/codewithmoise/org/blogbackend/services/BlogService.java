@@ -35,11 +35,14 @@ public class BlogService {
     private final TagService tagService;
     private final CloudinaryService cloudinaryService;
 
-    public BlogService(BlogRepository blogRepository, UserRepository userRepository, TagService tagService, CloudinaryService cloudinaryService) {
+    private final SubscriberService subscriberService;
+
+    public BlogService(BlogRepository blogRepository, UserRepository userRepository, TagService tagService, CloudinaryService cloudinaryService, SubscriberService subscriberService) {
         this.blogRepository = blogRepository;
         this.userRepository = userRepository;
         this.tagService = tagService;
         this.cloudinaryService = cloudinaryService;
+        this.subscriberService = subscriberService;
     }
 
     @Cacheable(value = "blogs", key = "#page + '-' + #size + '-' + #category + '-' + #search")
@@ -148,6 +151,12 @@ public class BlogService {
         }
 
         Blog savedBlog = blogRepository.save(blog);
+
+        // If the blog is published, send a notification to subscribers
+        if (savedBlog.isPublished()) {
+            subscriberService.sendNotification(savedBlog);
+        }
+
         return mapToBlogResponse(savedBlog);
     }
 
