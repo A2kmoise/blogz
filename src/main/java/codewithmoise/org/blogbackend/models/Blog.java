@@ -74,4 +74,10 @@ public class Blog {
 
     public Blog() {
     }
+
+    public Object getAuthor() {
+
+        //mock for test
+        return null;
+    }
 }
