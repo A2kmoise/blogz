@@ -13,4 +13,21 @@ public class SubscriberController {
     public SubscriberController(SubscriberService subscriberService){
        this.subscriberService = subscriberService;
     }
+
+    @PostMapping("/subscribe")
+    public ResponseEntity<String> subscribe(@RequestBody Subscribers subscriber) {
+        subscriberService.addSubscriber(subscriber);
+        return ResponseEntity.ok("Subscribed successfully");
+    }
+
+    @DeleteMapping("/unsubscribe/{email}")
+    public ResponseEntity<String> unsubscribe(@PathVariable String email) {
+        subscriberService.removeSubscriber(email);
+        return ResponseEntity.ok("Unsubscribed successfully");
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Subscribers>> getAllSubscribers() {
+        return ResponseEntity.ok(subscriberService.getAllSubscribers());
+    }
 }
