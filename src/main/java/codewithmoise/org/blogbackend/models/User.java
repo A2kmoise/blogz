@@ -66,6 +66,12 @@ public class User {
     @Column(nullable = false)
     private boolean suspended = false;
 
-    public User() {
+    public boolean isSuspended() {
+        return suspended;
     }
+
+    public String getAuthorName() {
+        return username;
+    }
+}
 }
