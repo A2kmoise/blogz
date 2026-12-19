@@ -27,9 +27,17 @@ public class SubscriberService {
             emailService.sendBlogPublishedNotification(
                     subscriber.getEmail(),
                     blog.getTitle(),
-                    "", // You may want to construct a proper link to the blog post
-                    blog.getAuthor().toString()
+                    "http://localhost:3000/blogs/" + blog.getId(),
+                    blog.getAuthor().getAuthorName()
             );
         }
+    }
+
+    public void addSubscriber(Subscribers subscriber) {
+        subscriberRepository.save(subscriber);
+    }
+
+    public void removeSubscriber(String email) {
+        subscriberRepository.deleteByEmail(email);
     }
 }
